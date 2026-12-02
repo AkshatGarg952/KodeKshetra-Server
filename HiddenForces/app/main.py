@@ -11,8 +11,10 @@ from fastapi.responses import JSONResponse
 # depend on import order.
 load_dotenv()
 
+from .observability.logging_setup import configure_logging  # noqa: E402
 from .routes import router  # noqa: E402  (import must follow load_dotenv)
 
+configure_logging()
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="HiddenForces Test Generator")

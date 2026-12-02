@@ -12,3 +12,11 @@ langchain-google-genai==2.1.12
 # utilities
 requests==2.32.3
 python-dotenv==1.0.1
+httpx==0.27.2
+
+# observability (optional at runtime via LANGFUSE_ENABLED)
+langfuse>=2.0.0
+
+# dev / evals / tests
+pytest==8.3.3
+pytest-asyncio==0.24.0

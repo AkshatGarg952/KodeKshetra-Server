@@ -27,3 +27,6 @@ ENV/
 .pytest_cache/
 .coverage
 
+# Local notes / demo scripts (not shipped in repo)
+docs/
+

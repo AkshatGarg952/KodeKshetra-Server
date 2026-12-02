@@ -1,109 +1,56 @@
-# 🔮 HiddenForces
+# HiddenForces
 
-An AI-powered hidden test case generator for LeetCode and Codeforces problems. Built using **FastAPI**, **LangChain**, **LangGraph**, and **Google Gemini**, it generates robust and diverse test cases (including boundary conditions, edge cases, and stress tests) to thoroughly validate code submissions on the [KodeKshetra Server](file:///c:/Users/garga/OneDrive/Desktop/Kodekshetra/KodeKshetra-Server/README.md) platform.
+Production-oriented hidden test case generator for KodeKshetra. **FastAPI**, **LangGraph**, **Gemini**, execution verification via **Code-Runner** (Judge0), optional **Langfuse** tracing.
 
-[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
-[![Gemini](https://img.shields.io/badge/Google%20Gemini-8E75C2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+## What it does
 
----
+1. Parses the problem into a structured `ProblemSpec`.
+2. Builds reference + brute-force Python solutions.
+3. Generates categorized test inputs (large cases via tiny generator scripts).
+4. Critiques coverage and loops with bounds.
+5. Verifies inputs deterministically and by running both solutions.
+6. Returns `hiddenTestCases: string[]` (same contract as v1).
 
-## 🌟 Key Features
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Mermaid) and [docs/PLAN.md](docs/PLAN.md).
 
-- **AI-Driven Generation**: Leverages Google Gemini models to analyze problem constraints and produce high-quality test inputs.
-- **Stateful Validation**: Uses a **LangGraph** workflow to orchestrate the generation and structure validation of test cases.
-- **Multiple Formats**: Native support for LeetCode function signature format and Codeforces standard I/O format.
-- **Comprehensive Coverage**: Targets minimal, maximal, edge, corner, and large scale stress inputs.
-- **High Performance**: Asynchronous FastAPI endpoints capable of handling concurrent generation.
+## Run locally
 
----
-
-## 📐 Pipeline Architecture
-
-```
-[ FastAPI Request ] ──▶ [ LangGraph Workflow ]
-                             │
-                             ├─► [ Test Case Generator ] (Gemini LLM)
-                             │
-                             ├─► [ Test Case Validator ] (Regex & Bounds)
-                             │
-                             └─► [ JSON Response ]
+```bash
+cd HiddenForces
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env   # GOOGLE_API_KEY, CODE_RUNNER_URL, optional LANGFUSE_*
+python run.py
 ```
 
----
+Health: `GET http://localhost:8000/health`
 
-## 🛠️ Tech Stack
+## Evals
 
-- **Framework**: FastAPI (Python 3.8+)
-- **AI Orchestration**: LangChain & LangGraph
-- **LLM Provider**: Google Generative AI (Gemini)
-- **Deployment**: Uvicorn Server
-
----
-
-## 📂 Project Structure
-
-```
-HiddenForces/
-├── app/
-│   ├── main.py                 # FastAPI endpoints & CORS
-│   ├── models.py               # Pydantic schemas
-│   ├── workflow.py             # LangGraph state workflow
-│   ├── codeforces_generator.py # CF generator prompt
-│   ├── codeforces_validator.py # CF input constraint validator
-│   ├── leetcode_generator.py   # LC generator prompt
-│   └── leetcode_validator.py   # LC input constraint validator
-├── requirements.txt            # Python dependencies
-└── run.py                      # Port-configured startup script
+```bash
+# From HiddenForces/ with Code-Runner up and API keys set
+python -m evals.run
+python -m evals.run --compare evals/reports/eval_BASELINE.json
 ```
 
----
+Dataset: `evals/dataset/*.json` (add more problems; see README there).
 
-## 🚀 Quick Start
+## Tests
 
-### Prerequisites
-- Python 3.8 or higher
-- Google Gemini API key (from [Google AI Studio](https://makersuite.google.com/app/apikey))
+```bash
+pytest
+```
 
-### Setup
-1. **Create Virtual Environment**:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
+## Traces
 
-2. **Install Dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+Set `LANGFUSE_ENABLED=true` and keys in `.env`. Request id in JSON logs matches the Langfuse trace id. Scores: `valid_test_ratio`, `solution_agreement`, `coverage_score`.
 
-3. **Configure Environment Variables**:
-   Create a `.env` file in the root:
-   ```env
-   GOOGLE_API_KEY=your_gemini_api_key_here
-   PORT=8000
-   ```
+## API
 
-4. **Start Server**:
-   ```bash
-   python run.py
-   ```
-   *The service will start on `http://localhost:8000` (interactive API docs available at `/docs`).*
+| Method | Path | Response |
+|--------|------|----------|
+| POST | `/generate-leetcode-tests` | `{ hiddenTestCases: string[] }` |
+| POST | `/generate-codeforces-tests` | `{ hiddenTestCases: string[] }` |
 
----
-
-## 📡 API Endpoints
-
-| Method | Endpoint | Description | Key Body Parameters |
-|:---:|:---|:---|:---|
-| **GET** | `/health` | Check service health | None |
-| **POST** | `/generate-leetcode-tests` | Generate test cases for a LeetCode problem | `problem` (ID, constraints, examples, difficulty) |
-| **POST** | `/generate-codeforces-tests` | Generate test cases for a Codeforces problem | `problem` (ID, inputFormat, constraints, examples) |
-
----
-
-## 🤝 Acknowledgments
-
-- **Google Generative AI** for the Gemini API.
-- **Akshat Garg** - [GitHub Profile](https://github.com/AkshatGarg952).
+Video script: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).

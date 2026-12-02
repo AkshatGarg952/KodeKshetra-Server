@@ -1,0 +1,29 @@
+{
+  "id": "sum_two_numbers",
+  "platform": "codeforces",
+  "problem": {
+    "problemId": "sum_two_numbers",
+    "title": "Sum Two Numbers",
+    "description": "Read two integers a and b, print a+b. -10^9 <= a,b <= 10^9",
+    "inputFormat": "two integers a b",
+    "outputFormat": "one integer",
+    "examples": [{ "input": "2 3", "output": "5" }],
+    "sampleTests": []
+  },
+  "reference_solution": {
+    "code": "import sys\na,b=map(int,sys.stdin.read().split())\nprint(a+b)",
+    "language": "python"
+  },
+  "mutants": [
+    {
+      "name": "overflow_wrong_mod",
+      "code": "import sys\na,b=map(int,sys.stdin.read().split())\nprint((a+b)%1000)",
+      "language": "python"
+    },
+    {
+      "name": "off_by_one",
+      "code": "import sys\na,b=map(int,sys.stdin.read().split())\nprint(a+b-1)",
+      "language": "python"
+    }
+  ]
+}
