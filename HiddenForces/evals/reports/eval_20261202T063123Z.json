@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-02T06:31:23.562899+00:00",
+  "problem_count": 1,
+  "total_latency_s": 34.13,
+  "averages": {
+    "validity_rate": 1.0,
+    "mutant_kill_rate": 0.0,
+    "solution_agreement": 1.0
+  },
+  "problems": [
+    {
+      "id": "max_subarray",
+      "validity_rate": 1.0,
+      "solution_agreement": 1.0,
+      "mutant_kill_rate": 0.0,
+      "category_coverage": 0.0,
+      "dedupe_ratio": 1.0,
+      "latency_s": 29.78,
+      "retry_count": 0,
+      "iterations": 3,
+      "test_count": 10,
+      "status": "partial"
+    }
+  ]
+}

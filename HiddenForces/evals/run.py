@@ -1,20 +1,33 @@
 """
-Run: python -m evals.run [--compare baseline.json]
+Run: python -m evals.run [--compare baseline.json] [--lite]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
+# --lite before cached settings (fewer LLM calls for free Gemini tier)
+if "--lite" in sys.argv:
+    os.environ.setdefault("GRAPH_LITE_MODE", "true")
+
 from app.config import get_settings
+from app.observability.langfuse_tracing import flush_langfuse
 
 # Populate os.environ from HiddenForces/.env before any graph/LLM calls.
-get_settings()
+_settings = get_settings()
+if _settings.graph_lite_mode:
+    print("Graph: LITE mode (1 critique pass, no critique LLM, fewer tests)")
+if _settings.langfuse_enabled:
+    print("Langfuse: enabled (traces flush after each problem)")
+else:
+    print("Langfuse: disabled (set LANGFUSE_ENABLED=true in .env)")
 
 from app.clients.code_runner import run_on_inputs_sync
 from app.models import Problem, Solution
@@ -125,6 +138,7 @@ def run_eval(limit: int | None = None) -> Dict[str, Any]:
             "status": state.get("status"),
         }
         rows.append(row)
+        flush_langfuse()
 
     summary = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -168,6 +182,11 @@ def compare_reports(a_path: Path, b_path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--lite",
+        action="store_true",
+        help="Low Gemini usage: no critique LLM, no generate loop, fewer tests (free tier)",
+    )
     parser.add_argument("--compare", type=str, default=None, help="Path to baseline report JSON")
     args = parser.parse_args()
 

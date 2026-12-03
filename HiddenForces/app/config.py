@@ -71,27 +71,34 @@ class Settings:
 
     graph_version: str
     log_json: bool
+    graph_lite_mode: bool
+
+
+def clear_settings_cache() -> None:
+    get_settings.cache_clear()
 
 
 @lru_cache
 def get_settings() -> Settings:
     _load_dotenv_once()
+    lite = _env_bool("GRAPH_LITE_MODE", False)
     return Settings(
         google_api_key=os.getenv("GOOGLE_API_KEY", ""),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite"),
         gemini_timeout_seconds=_env_float("GEMINI_TIMEOUT_SECONDS", 60.0),
         code_runner_url=os.getenv("CODE_RUNNER_URL", "http://127.0.0.1:9000").rstrip("/"),
         internal_service_token=os.getenv("INTERNAL_SERVICE_TOKEN") or None,
-        max_graph_iterations=_env_int("MAX_GRAPH_ITERATIONS", 3),
-        max_llm_retries=_env_int("MAX_LLM_RETRIES", 2),
-        max_candidate_tests=_env_int("MAX_CANDIDATE_TESTS", 24),
-        max_tests_per_category=_env_int("MAX_TESTS_PER_CATEGORY", 4),
+        max_graph_iterations=_env_int("MAX_GRAPH_ITERATIONS", 1 if lite else 3),
+        max_llm_retries=_env_int("MAX_LLM_RETRIES", 1 if lite else 2),
+        max_candidate_tests=_env_int("MAX_CANDIDATE_TESTS", 12 if lite else 24),
+        max_tests_per_category=_env_int("MAX_TESTS_PER_CATEGORY", 2 if lite else 4),
         request_timeout_seconds=_env_float("REQUEST_TIMEOUT_SECONDS", 280.0),
         brute_force_max_input_size=_env_int("BRUTE_FORCE_MAX_INPUT_SIZE", 8000),
         langfuse_enabled=_env_bool("LANGFUSE_ENABLED", False),
         langfuse_public_key=os.getenv("LANGFUSE_PUBLIC_KEY"),
         langfuse_secret_key=os.getenv("LANGFUSE_SECRET_KEY"),
         langfuse_host=os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com"),
-        graph_version=os.getenv("GRAPH_VERSION", "v2-agentic"),
+        graph_version=os.getenv("GRAPH_VERSION", "v2-agentic-lite" if lite else "v2-agentic"),
         log_json=_env_bool("LOG_JSON", True),
+        graph_lite_mode=lite,
     )

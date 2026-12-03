@@ -90,6 +90,7 @@ def generate_hidden_test_cases_verbose(
     problem, platform: str, solution=None
 ) -> Dict[str, Any]:
     """Internal/eval entry — includes full graph state metadata."""
+    settings = get_settings()
     metadata = build_generation_metadata(problem, platform)
     request_id = str(uuid.uuid4())
     initial = GraphState(
@@ -99,9 +100,19 @@ def generate_hidden_test_cases_verbose(
         metadata=metadata,
         provided_solution=solution.model_dump() if solution else None,
     ).model_dump()
+
+    trace_metadata = {
+        "problem_id": metadata.get("problemId"),
+        "platform": platform,
+        "graph_version": settings.graph_version,
+        "model": settings.gemini_model,
+        "source": "evals.run",
+    }
+
     token = request_id_var.set(request_id)
     try:
-        result = _get_graph().invoke(initial)
+        with request_trace(request_id=request_id, name="hidden_test_generation", metadata=trace_metadata):
+            result = _get_graph().invoke(initial)
     finally:
         request_id_var.reset(token)
     return GraphState.model_validate(result).model_dump()

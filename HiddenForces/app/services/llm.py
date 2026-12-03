@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import nullcontext
 from typing import Type, TypeVar
 
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -13,7 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..config import get_settings
 from ..observability.langfuse_tracing import get_langfuse
-from ..observability.request_context import request_id_var
+from ..observability.request_context import langfuse_trace_id_var
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
@@ -55,22 +56,27 @@ def invoke_structured(
 
     for attempt in range(retries + 1):
         try:
-            generation = None
             lf = get_langfuse()
-            rid = request_id_var.get()
-            if lf and rid:
-                generation = lf.generation(
-                    trace_id=rid,
+            trace_id = langfuse_trace_id_var.get()
+            gen_ctx = nullcontext()
+            if lf and trace_id:
+                trace_context = {"trace_id": trace_id}
+                gen_ctx = lf.start_as_current_observation(
+                    as_type="generation",
                     name=f"structured:{schema.__name__}",
                     model=settings.gemini_model,
                     input=current_prompt[:8000],
+                    trace_context=trace_context,
                 )
-            result = structured.invoke(current_prompt)
-            if generation is not None:
-                try:
-                    generation.end(output=result if isinstance(result, dict) else getattr(result, "model_dump", lambda: result)())
-                except Exception:
-                    generation.end()
+
+            with gen_ctx as generation:
+                result = structured.invoke(current_prompt)
+                if generation is not None:
+                    try:
+                        out = result if isinstance(result, dict) else getattr(result, "model_dump", lambda: result)()
+                        generation.update(output=out)
+                    except Exception:
+                        pass
             if isinstance(result, schema):
                 return result, attempt
             if isinstance(result, dict):

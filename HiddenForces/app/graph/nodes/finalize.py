@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from ...config import get_settings
-from ...observability.langfuse_tracing import get_langfuse, score_trace
+from ...observability.langfuse_tracing import score_trace
 from ...schemas.graph_state import GraphState
 
 logger = logging.getLogger(__name__)
@@ -27,23 +26,6 @@ def finalize_node(state: dict) -> dict:
     final_status = gs.status if hidden else "failed"
     if hidden and final_status == "failed":
         final_status = "partial"
-
-    settings = get_settings()
-    lf = get_langfuse()
-    if lf:
-        try:
-            lf.trace(
-                id=gs.request_id,
-                metadata={
-                    "problem_id": gs.problem_id,
-                    "model": settings.gemini_model,
-                    "graph_version": settings.graph_version,
-                    "iteration_count": gs.critique_iteration,
-                    "final_status": final_status,
-                },
-            )
-        except Exception:
-            pass
 
     score_trace(gs.request_id, "valid_test_ratio", valid_ratio)
     score_trace(gs.request_id, "solution_agreement", agreement)
